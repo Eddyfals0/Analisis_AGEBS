@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geo-Analyzer: Smart Interaction</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Turf.js -->
+    <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+
+    <!-- Estilos -->
+    <style>
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #1f2937; }
+        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+        
+        #map { width: 100%; height: 100%; background-color: #1a1a1a; }
+        
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .loader { border: 3px solid #f3f3f3; border-top: 3px solid #3b82f6; border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .card-selected { border-color: #60a5fa !important; background-color: #1e3a8a !important; transform: scale(1.02); }
+        .row-selected { background-color: rgba(30, 58, 138, 0.6) !important; border-left: 3px solid #60a5fa; }
+        
+        .leaflet-popup { z-index: 2000 !important; }
+        
+        .missing-data-icon {
+            background-color: #EF4444;
+            border: 1px solid #fff;
+            box-shadow: 0 0 4px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans h-screen w-screen overflow-hidden flex relative">
+
+    <!-- MODAL INSPECTOR DE PUNTOS -->
+    <div id="detail-modal" class="hidden absolute top-20 right-5 w-80 bg-gray-800 border border-gray-600 rounded-lg shadow-2xl z-[3000] fade-in flex flex-col max-h-[80vh]">
+        <div class="p-4 border-b border-gray-700 flex justify-between items-center bg-gray-900 rounded-t-lg">
+            <h3 class="font-bold text-blue-400 flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Inspector
+            </h3>
+            <button onclick="app.closeModal('detail-modal')" class="text-gray-400 hover:text-white">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div id="detail-content" class="p-4 overflow-y-auto text-sm"></div>
+    </div>
+
+    <!-- MODAL RANKING FLOTANTE (Compacto y Lateral) -->
+    <div id="ranking-modal" class="hidden absolute top-20 left-[420px] w-80 bg-gray-800/95 border border-gray-600 rounded-lg shadow-2xl z-[3000] fade-in flex flex-col max-h-[60vh] backdrop-blur-sm">
+        <div class="p-3 border-b border-gray-700 flex justify-between items-center bg-gray-900/90 rounded-t-lg">
+            <h3 id="ranking-title" class="font-bold text-yellow-400 flex items-center gap-2 text-sm truncate">
+                <!-- Título Dinámico -->
+            </h3>
+            <button onclick="app.closeModal('ranking-modal')" class="text-gray-400 hover:text-white">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div id="ranking-content" class="p-0 overflow-y-auto"></div>
+    </div>
+
+    <!-- MODAL ESTADÍSTICAS (Grande) -->
+    <div id="stats-modal" class="hidden absolute top-10 left-1/2 transform -translate-x-1/2 w-[700px] bg-gray-800 border border-gray-600 rounded-lg shadow-2xl z-[3000] fade-in flex flex-col max-h-[90vh]">
+        <div class="p-4 border-b border-gray-700 flex justify-between items-center bg-gray-900 rounded-t-lg">
+            <h3 id="stats-title" class="font-bold text-green-400 flex items-center gap-2 text-lg">
+                <!-- Título Dinámico -->
+            </h3>
+            <button onclick="app.closeModal('stats-modal')" class="text-gray-400 hover:text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div id="stats-content" class="p-6 overflow-y-auto"></div>
+    </div>
+
+    <!-- PANEL IZQUIERDO -->
+    <aside class="w-1/3 min-w-[400px] flex flex-col border-r border-gray-700 bg-gray-800 shadow-xl z-20">
+        
+        <div class="p-5 border-b border-gray-700 bg-gray-900 flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold text-blue-400 flex items-center gap-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    Geo-Analyzer
+                </h1>
+                <p class="text-xs text-gray-500 mt-1 italic font-mono pl-9">Análisis & Ranking</p>
+            </div>
+            <button onclick="app.clearAllData()" class="text-xs text-red-400 hover:text-red-300 underline">Reset</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-5 space-y-6" id="panel-content">
+            
+            <!-- 1. Carga -->
+            <div class="bg-gray-700/50 rounded-lg p-4 border border-gray-600">
+                <h2 class="text-sm font-semibold text-gray-300 mb-4">Datos de Origen</h2>
+                <div class="space-y-3">
+                    <div class="relative group">
+                        <input type="file" id="file-points" accept=".csv" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                        <div id="status-points" class="flex items-center justify-between p-3 rounded border border-dashed border-gray-500 hover:border-blue-500 hover:bg-gray-600 transition-all">
+                            <div class="flex items-center gap-2 text-gray-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                <span class="text-sm">Cargar Puntos (.csv)</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="relative group">
+                        <input type="file" id="file-meta" accept=".csv" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                        <div id="status-meta" class="flex items-center justify-between p-3 rounded border border-dashed border-gray-500 hover:border-blue-500 hover:bg-gray-600 transition-all">
+                            <div class="flex items-center gap-2 text-gray-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                <span class="text-sm">Variables (Opcional)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Visualización -->
+            <div id="vis-controls" class="hidden bg-gray-700/50 rounded-lg p-4 border border-gray-600 fade-in">
+                <h2 class="text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    Capas y Visualización
+                </h2>
+                <div class="space-y-2">
+                    <label class="flex items-center justify-between p-2 bg-gray-800 rounded cursor-pointer hover:bg-gray-700">
+                        <span class="text-xs text-gray-300">Mostrar Puntos</span>
+                        <input type="checkbox" id="check-points" checked onchange="app.toggleLayer('points')" class="form-checkbox h-4 w-4 text-blue-600 rounded bg-gray-700 border-gray-500">
+                    </label>
+                    <label class="flex items-center justify-between p-2 bg-gray-800 rounded cursor-pointer hover:bg-gray-700">
+                        <span class="text-xs text-gray-300">Mostrar Zonas</span>
+                        <input type="checkbox" id="check-zones" checked onchange="app.toggleLayer('zones')" class="form-checkbox h-4 w-4 text-blue-600 rounded bg-gray-700 border-gray-500">
+                    </label>
+                    <label class="flex items-center justify-between p-2 bg-gray-800 rounded cursor-pointer hover:bg-gray-700">
+                        <div class="flex items-center gap-2">
+                            <div class="w-3 h-3 bg-red-500 border border-white"></div>
+                            <span class="text-xs text-gray-300">Puntos Incompletos</span>
+                        </div>
+                        <input type="checkbox" id="check-missing" checked onchange="app.toggleLayer('missing')" class="form-checkbox h-4 w-4 text-red-500 rounded bg-gray-700 border-gray-500">
+                    </label>
+                </div>
+            </div>
+
+            <!-- 3. Configuración -->
+            <div id="controls-area" class="hidden space-y-6 fade-in">
+                <div class="bg-gray-700/50 rounded-lg p-4 border border-gray-600">
+                    <h2 class="text-sm font-semibold text-gray-300 mb-4">Algoritmos</h2>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-xs text-gray-400 block mb-1">Método</label>
+                            <select id="algo-select" class="w-full bg-gray-800 border border-gray-600 text-gray-200 text-sm rounded p-2 focus:border-blue-500 focus:outline-none">
+                                <option value="kmeans">K-Means (Estándar)</option>
+                                <option value="kmedoids">K-Medoids (Centros Reales)</option>
+                                <option value="pam">PAM (Optimizado)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <label class="text-xs text-gray-400">Cantidad de Grupos (K)</label>
+                                <span id="k-display" class="text-xs font-bold text-blue-400">3</span>
+                            </div>
+                            <input type="range" id="k-slider" min="2" max="20" value="3" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        
+                        <div class="p-3 bg-blue-900/20 border border-blue-800 rounded">
+                            <p class="text-[10px] text-blue-200">
+                                <strong class="block mb-1">Precisión Total</strong>
+                                Polígonos ajustados a los puntos + Corte por Voronoi. Selección múltiple activada.
+                            </p>
+                        </div>
+
+                        <button id="btn-analyze" onclick="app.runAnalysis()" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded font-medium transition-colors flex justify-center items-center gap-2 shadow-lg mt-2">
+                            <span id="btn-text">Ejecutar Análisis</span>
+                            <div id="btn-loader" class="loader hidden"></div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Explorador de Variables -->
+            <div id="variables-area" class="hidden bg-gray-700/50 rounded-lg p-4 border border-gray-600 fade-in">
+                <h2 class="text-sm font-semibold text-gray-300 mb-3 flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    Ranking por Variable
+                </h2>
+                <p class="text-[10px] text-gray-400 mb-3">Haz clic en una variable para ver el ranking interactivo.</p>
+                <div id="variables-list" class="space-y-1 max-h-[200px] overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- 5. Resultados -->
+            <div id="results-area" class="hidden space-y-4 fade-in">
+                <div class="border-b border-gray-700 pb-2 mb-2">
+                    <h3 class="text-sm font-bold text-gray-300 uppercase tracking-wider">Grupos</h3>
+                </div>
+                <div id="groups-container" class="space-y-3 overflow-y-auto max-h-[400px]"></div>
+            </div>
+
+            <!-- 6. Biblioteca -->
+            <div id="library-area" class="hidden space-y-4 fade-in pb-10 border-t border-gray-700 pt-4">
+                <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider">Guardados</h3>
+                <div id="saved-list" class="space-y-2"></div>
+            </div>
+
+        </div>
+    </aside>
+
+    <!-- MAPA -->
+    <main class="flex-1 relative z-10 bg-black">
+        <div id="map"></div>
+        <div id="map-legend" class="hidden absolute bottom-8 left-8 bg-gray-900/90 p-4 rounded-lg border border-gray-700 backdrop-blur-sm z-[1000] shadow-2xl min-w-[150px] max-h-[300px] overflow-y-auto">
+            <h4 class="text-xs font-bold text-gray-400 mb-2 uppercase border-b border-gray-700 pb-1">Leyenda</h4>
+            <div id="legend-content" class="space-y-2"></div>
+        </div>
+    </main>
+
+    <!-- SCRIPTS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        const clusterColors = [
+            '#EF4444', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', 
+            '#EC4899', '#6366F1', '#14B8A6', '#F97316', '#84CC16'
+        ];
+
+        const euclideanDistance = (a, b) => Math.sqrt(a.reduce((sum, val, i) => sum + Math.pow(val - b[i], 2), 0));
+
+        // --- ALGORITMOS ---
+        const kMeans = (data, k, maxIterations = 30) => {
+            let centroids = [data[Math.floor(Math.random() * data.length)].features];
+            for (let i = 1; i < k; i++) {
+                let maxDist = 0, bestCand = null;
+                for(let j=0; j<20; j++) { 
+                    const cand = data[Math.floor(Math.random() * data.length)].features;
+                    let minDist = Infinity;
+                    centroids.forEach(c => { const d = euclideanDistance(cand, c); if(d < minDist) minDist = d; });
+                    if(minDist > maxDist) { maxDist = minDist; bestCand = cand; }
+                }
+                centroids.push(bestCand || data[Math.floor(Math.random() * data.length)].features);
+            }
+            let assignments = new Array(data.length).fill(-1);
+            let iter = 0, changed = true;
+            while (changed && iter < maxIterations) {
+                changed = false;
+                const newAssignments = data.map(point => {
+                    let minD = Infinity, idx = -1;
+                    centroids.forEach((c, i) => { const d = euclideanDistance(point.features, c); if (d < minD) { minD = d; idx = i; } });
+                    return idx;
+                });
+                for (let i = 0; i < assignments.length; i++) if (assignments[i] !== newAssignments[i]) { changed = true; break; }
+                assignments = newAssignments;
+                const counts = Array(k).fill(0);
+                const newCentroids = Array(k).fill(0).map(() => Array(centroids[0].length).fill(0));
+                data.forEach((p, i) => {
+                    counts[assignments[i]]++;
+                    p.features.forEach((v, idx) => newCentroids[assignments[i]][idx] += v);
+                });
+                centroids = newCentroids.map((c, i) => counts[i] > 0 ? c.map(v => v / counts[i]) : centroids[i]);
+                iter++;
+            }
+            return { assignments };
+        };
+
+        const kMedoids = (data, k, maxIterations = 20) => {
+            let medoids = [];
+            while(medoids.length < k) {
+                let r = Math.floor(Math.random() * data.length);
+                if(!medoids.includes(r)) medoids.push(r);
+            }
+            let assignments = new Array(data.length).fill(-1);
+            let iter = 0, changed = true;
+            while(changed && iter < maxIterations) {
+                changed = false;
+                const newAssignments = data.map(p => {
+                    let minD = Infinity, idx = -1;
+                    medoids.forEach((mIdx, i) => {
+                        const d = euclideanDistance(p.features, data[mIdx].features);
+                        if(d < minD) { minD = d; idx = i; }
+                    });
+                    return idx;
+                });
+                for(let i=0; i<assignments.length; i++) if(assignments[i] !== newAssignments[i]) { changed = true; break; }
+                assignments = newAssignments;
+                if(changed) {
+                    for(let i=0; i<k; i++) {
+                        const members = assignments.map((a, idx) => a === i ? idx : -1).filter(x => x !== -1);
+                        if(members.length === 0) continue;
+                        let minCost = Infinity, bestMedoid = -1;
+                        const candidates = members.length > 50 ? members.sort(() => 0.5 - Math.random()).slice(0, 30) : members;
+                        candidates.forEach(cand => {
+                            let cost = 0;
+                            members.forEach(other => cost += euclideanDistance(data[cand].features, data[other].features));
+                            if(cost < minCost) { minCost = cost; bestMedoid = cand; }
+                        });
+                        if(bestMedoid !== -1) medoids[i] = bestMedoid;
+                    }
+                }
+                iter++;
+            }
+            return { assignments };
+        };
+
+        const pamAlgorithm = (data, k) => {
+            let res = kMedoids(data, k, 5);
+            return res; 
+        };
+
+        // --- HELPER: GEOMETRÍA EXACTA ---
+        const calculatePreciseHull = (points) => {
+            if (points.length < 3) return null;
+            const featureCol = turf.featureCollection(points);
+            const bbox = turf.bbox(featureCol);
+            const diagonal = turf.distance([bbox[0], bbox[1]], [bbox[2], bbox[3]]);
+            let maxEdge = diagonal / 5; 
+            let hull = null;
+            for(let i=0; i<5; i++) {
+                try {
+                    hull = turf.concave(featureCol, {units: 'kilometers', maxEdge: maxEdge});
+                    if(hull) return hull; 
+                } catch(e) {}
+                maxEdge *= 1.5;
+            }
+            return turf.convex(featureCol);
+        };
+
+        const state = {
+            rawData: [], activeData: [], metaData: {},
+            clusters: [], clusterCentroids: [], analysisResult: null,
+            config: { k: 3, algorithm: 'kmeans' },
+            view: { points: true, zones: true, missing: true },
+            savedLayers: [],
+            map: null, markersLayer: null, zonesLayer: null, overlayLayer: null,
+            highlightedCluster: null, 
+            selectedClusters: new Set(), 
+            activeLayerIds: new Set(),
+            currentRankingVar: null // Almacena la variable que se está viendo en el ranking
+        };
+
+        const app = {
+            init: () => {
+                state.map = L.map('map').setView([19.4326, -99.1332], 5);
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    attribution: '&copy; CARTO',
+                    subdomains: 'abcd', maxZoom: 19
+                }).addTo(state.map);
+                
+                state.map.createPane('zonesPane');
+                state.map.getPane('zonesPane').style.zIndex = 350;
+                state.map.createPane('markersPane');
+                state.map.getPane('markersPane').style.zIndex = 650;
+
+                state.zonesLayer = L.layerGroup([], {pane: 'zonesPane'}).addTo(state.map);
+                state.overlayLayer = L.layerGroup([], {pane: 'zonesPane'}).addTo(state.map);
+                state.markersLayer = L.layerGroup([], {pane: 'markersPane'}).addTo(state.map);
+                
+                document.getElementById('file-points').addEventListener('change', (e) => app.handleFile(e, 'points'));
+                document.getElementById('file-meta').addEventListener('change', (e) => app.handleFile(e, 'meta'));
+                document.getElementById('k-slider').addEventListener('input', (e) => {
+                    state.config.k = parseInt(e.target.value);
+                    document.getElementById('k-display').innerText = state.config.k;
+                });
+                document.getElementById('algo-select').addEventListener('change', (e) => state.config.algorithm = e.target.value);
+                
+                app.loadState();
+            },
+
+            toggleLayer: (layerType) => {
+                state.view[layerType] = document.getElementById(`check-${layerType}`).checked;
+                app.renderMap();
+            },
+
+            showDetails: (p) => {
+                const modal = document.getElementById('detail-modal');
+                const content = document.getElementById('detail-content');
+                modal.classList.remove('hidden');
+                let groupName = "Sin Grupo";
+                if (p.cluster !== -1 && p.cluster !== undefined) groupName = `Grupo ${p.cluster + 1}`;
+                
+                let statusHtml = p.hasMissing 
+                    ? `<span class="text-xs bg-red-600 text-white px-2 py-0.5 rounded">Faltan Datos</span>`
+                    : `<span class="text-xs bg-green-600 text-white px-2 py-0.5 rounded">Completo</span>`;
+
+                let html = `
+                    <div class="mb-4">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-xs text-gray-500 font-bold">ID</span>
+                            <span class="text-xs text-gray-500 font-bold">Grupo</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-lg font-bold text-white truncate w-24" title="${p.id}">${p.id}</span>
+                            <span class="text-sm font-bold" style="color:${(p.cluster !== -1) ? clusterColors[p.cluster % clusterColors.length] : '#9ca3af'}">${groupName}</span>
+                        </div>
+                        <div class="mt-2 flex justify-between items-center">
+                            ${statusHtml}
+                            <div class="text-xs text-gray-400">(${p.lat.toFixed(4)}, ${p.lng.toFixed(4)})</div>
+                        </div>
+                    </div>
+                `;
+                if (Object.keys(p.featureData).length > 0) {
+                    html += `<div class="border-t border-gray-700 pt-2"><div class="space-y-1 max-h-[40vh] overflow-y-auto">`;
+                    for (const [key, val] of Object.entries(p.featureData)) {
+                        const label = state.metaData[key] || key;
+                        html += `<div class="flex justify-between text-xs border-b border-gray-700/50 py-1"><span class="text-gray-300 truncate w-2/3" title="${label}">${label}</span><span class="font-mono text-blue-300">${parseFloat(val).toLocaleString()}</span></div>`;
+                    }
+                    html += `</div></div>`;
+                }
+                content.innerHTML = html;
+            },
+
+            renderVariableExplorer: () => {
+                const container = document.getElementById('variables-list');
+                container.innerHTML = '';
+                let maxKeys = [];
+                state.clusters.forEach(p => {
+                    const keys = Object.keys(p.featureData);
+                    if(keys.length > maxKeys.length) maxKeys = keys;
+                });
+                if (maxKeys.length === 0) {
+                    document.getElementById('variables-area').classList.add('hidden');
+                    return;
+                }
+                document.getElementById('variables-area').classList.remove('hidden');
+                maxKeys.forEach(key => {
+                    const label = state.metaData[key] || key;
+                    const btn = document.createElement('button');
+                    btn.className = "w-full text-left px-2 py-1.5 text-xs text-gray-300 hover:bg-gray-700 rounded transition truncate border-b border-gray-800";
+                    btn.innerText = label;
+                    btn.onclick = () => app.showVariableRanking(key);
+                    container.appendChild(btn);
+                });
+            },
+
+            // --- GESTIÓN DE SELECCIÓN DE GRUPOS ---
+            toggleGroupSelection: (id) => {
+                if (state.selectedClusters.has(id)) {
+                    state.selectedClusters.delete(id);
+                } else {
+                    state.selectedClusters.add(id);
+                }
+                app.renderResults();
+                app.renderMap();
+                // Actualizar ranking si está abierto
+                if (!document.getElementById('ranking-modal').classList.contains('hidden') && state.currentRankingVar) {
+                    app.showVariableRanking(state.currentRankingVar);
+                }
+            },
+
+            // RANKING DE VARIABLES (MULTI-SELECT + VISIBILITY ICON)
+            showVariableRanking: (key) => {
+                state.currentRankingVar = key; 
+                const modal = document.getElementById('ranking-modal');
+                const content = document.getElementById('ranking-content');
+                const title = document.getElementById('ranking-title');
+                const label = state.metaData[key] || key;
+                
+                modal.classList.remove('hidden');
+                title.innerHTML = `<span class="truncate" title="${label}">Ranking: ${label}</span>`;
+
+                const groupSums = state.analysisResult.groups.map(g => {
+                    let sum = 0;
+                    const points = state.clusters.filter(p => p.cluster === g.id);
+                    points.forEach(p => {
+                        const v = parseFloat(p.featureData[key]);
+                        if(!isNaN(v)) sum += v;
+                    });
+                    return { id: g.id, sum: sum };
+                });
+
+                groupSums.sort((a, b) => b.sum - a.sum);
+
+                let html = `<table class="w-full text-left text-xs text-gray-300"><tbody class="divide-y divide-gray-700">`;
+
+                groupSums.forEach((g, idx) => {
+                    const color = clusterColors[g.id % clusterColors.length];
+                    const isSelected = state.selectedClusters.has(g.id);
+                    
+                    const rowClass = isSelected ? 'row-selected' : 'hover:bg-gray-700';
+                    
+                    // Icono Ojo (Visible/Oculto)
+                    const eyeIcon = isSelected 
+                        ? `<svg class="w-3 h-3 text-blue-400" fill="currentColor" viewBox="0 0 20 20"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/></svg>`
+                        : `<svg class="w-3 h-3 text-gray-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3.707 2.293a1 1 0 00-1.414 1.414l14 14a1 1 0 001.414-1.414l-1.473-1.473A10.014 10.014 0 0019.542 10C18.268 5.943 14.478 3 10 3a9.958 9.958 0 00-4.512 1.074l-1.78-1.781zm4.261 4.26l1.514 1.515a2.003 2.003 0 012.45 2.45l1.514 1.514a4 4 0 00-5.478-5.478z" clip-rule="evenodd"/><path d="M12.454 16.697L9.75 13.992a4 4 0 01-3.742-3.741L2.335 6.578A9.98 9.98 0 00.458 10c1.274 4.057 5.064 7 9.542 7 .847 0 1.669-.105 2.454-.303z"/></svg>`;
+
+                    html += `
+                        <tr class="transition cursor-pointer ${rowClass}" 
+                            onmouseenter="app.tempHighlight(${g.id})" 
+                            onmouseleave="app.clearTempHighlight()"
+                            onclick="app.toggleGroupSelection(${g.id})">
+                            <td class="px-2 py-2 font-mono text-gray-500 w-6">#${idx + 1}</td>
+                            <td class="px-2 py-2">${eyeIcon}</td>
+                            <td class="px-2 py-2 flex items-center gap-2">
+                                <div class="w-2 h-2 rounded-full flex-shrink-0" style="background-color:${color}"></div>
+                                <span class="truncate">G${g.id + 1}</span>
+                            </td>
+                            <td class="px-3 py-2 text-right font-mono text-blue-300">${g.sum.toLocaleString()}</td>
+                        </tr>
+                    `;
+                });
+                html += `</tbody></table>`;
+                content.innerHTML = html;
+            },
+
+            // LOGICA DE PREVISUALIZACIÓN (HOVER)
+            tempHighlight: (id) => {
+                // Si no está seleccionado, lo resaltamos temporalmente como 'highlightedCluster'
+                // Esto permite ver grupos "invisibles" al pasar el mouse
+                state.highlightedCluster = id;
+                app.renderMap();
+            },
+
+            clearTempHighlight: () => {
+                state.highlightedCluster = null;
+                app.renderMap();
+            },
+
+            showGroupStats: (groupId) => {
+                const modal = document.getElementById('stats-modal');
+                const content = document.getElementById('stats-content');
+                const title = document.getElementById('stats-title');
+                
+                modal.classList.remove('hidden');
+                title.innerHTML = `Análisis Estadístico del Grupo ${groupId + 1}`;
+
+                const groupPoints = state.clusters.filter(p => p.cluster === groupId);
+                if (groupPoints.length === 0) { content.innerHTML = "Sin datos."; return; }
+
+                const allKeys = Object.keys(groupPoints[0].featureData || {});
+                const globalSums = {};
+                state.clusters.forEach(p => {
+                    if (!p.hasMissing) {
+                        Object.entries(p.featureData).forEach(([k, v]) => {
+                            if (!globalSums[k]) globalSums[k] = 0;
+                            globalSums[k] += (parseFloat(v) || 0);
+                        });
+                    }
+                });
+
+                const rows = allKeys.map(key => {
+                    const label = state.metaData[key] || key;
+                    let groupSum = 0;
+                    let count = 0;
+                    groupPoints.forEach(p => {
+                        const val = parseFloat(p.featureData[key]);
+                        if (!isNaN(val)) { groupSum += val; count++; }
+                    });
+                    const avg = count > 0 ? groupSum / count : 0;
+                    const totalGlobal = globalSums[key] || 1; 
+                    const percentage = (groupSum / totalGlobal) * 100;
+                    return { label, avg, groupSum, percentage };
+                });
+
+                rows.sort((a, b) => b.percentage - a.percentage);
+
+                let html = `
+                    <div class="bg-blue-900/20 border border-blue-800 rounded p-3 mb-4 flex gap-3 items-start">
+                        <p class="text-xs text-blue-200">
+                            <strong>Porcentaje Global:</strong> Indica qué porción del total de esa variable se concentra en este grupo.
+                        </p>
+                    </div>
+                    <div class="mb-4 flex items-center justify-between">
+                        <h2 class="text-2xl font-bold text-white">Grupo ${groupId + 1}</h2>
+                        <div class="w-6 h-6 rounded-full border-2 border-white" style="background-color:${clusterColors[groupId % clusterColors.length]}"></div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-left text-sm text-gray-400">
+                            <thead class="bg-gray-900 text-gray-200 uppercase font-bold text-xs">
+                                <tr>
+                                    <th class="px-4 py-3 rounded-tl-lg">Variable</th>
+                                    <th class="px-4 py-3 text-right">Promedio</th>
+                                    <th class="px-4 py-3 text-right">Total</th>
+                                    <th class="px-4 py-3 text-right rounded-tr-lg">% Global</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-700">
+                `;
+
+                rows.forEach(row => {
+                    html += `
+                        <tr class="hover:bg-gray-700/50 transition">
+                            <td class="px-4 py-3 font-medium text-gray-200">${row.label}</td>
+                            <td class="px-4 py-3 text-right font-mono text-blue-300">${row.avg.toLocaleString(undefined, {maximumFractionDigits: 1})}</td>
+                            <td class="px-4 py-3 text-right font-mono text-gray-300">${row.groupSum.toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
+                            <td class="px-4 py-3 text-right font-mono font-bold ${row.percentage > 25 ? 'text-green-400' : 'text-yellow-500'}">
+                                ${row.percentage.toFixed(1)}%
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                html += `</tbody></table></div>`;
+                content.innerHTML = html;
+            },
+
+            closeModal: (id) => document.getElementById(id).classList.add('hidden'),
+
+            handleFile: (e, type) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (evt) => {
+                    const rows = evt.target.result.split('\n').map(r => r.split(','));
+                    if(type === 'points') {
+                        app.processPoints(rows);
+                    } else {
+                        app.processMeta(rows);
+                        localStorage.setItem('geo_meta', JSON.stringify(state.metaData));
+                    }
+                    app.checkControls();
+                };
+                reader.readAsText(file);
+            },
+
+            processPoints: (rows) => {
+                const headers = rows[0].map(h => h.trim());
+                const latIdx = headers.findIndex(h => /latitud|latitude/i.test(h));
+                const lngIdx = headers.findIndex(h => /longitud|longitude/i.test(h));
+                if (latIdx === -1 || lngIdx === -1) { alert("Faltan columnas Lat/Lng"); return; }
+                const varIndices = headers.map((h, i) => (h.startsWith('X') || h.startsWith('Z') || h.startsWith('P')) && i !== latIdx && i !== lngIdx ? i : -1).filter(i => i !== -1);
+                
+                state.rawData = rows.slice(1).map((r, i) => {
+                    if(r.length < headers.length) return null;
+                    const lat = parseFloat(r[latIdx]);
+                    const lng = parseFloat(r[lngIdx]);
+                    if(isNaN(lat) || isNaN(lng)) return null;
+                    const feats = varIndices.map(idx => parseFloat(r[idx]));
+                    const featObj = {};
+                    varIndices.forEach((vi, idx) => featObj[headers[vi]] = parseFloat(r[vi]));
+                    const hasMissing = feats.some(isNaN);
+                    return { id: r[0] || i, lat, lng, features: feats, featureData: featObj, cluster: -1, hasMissing };
+                }).filter(d => d);
+                
+                state.activeData = state.rawData;
+                app.renderMap();
+            },
+
+            processMeta: (rows) => {
+                const map = {};
+                rows.slice(1).forEach(r => { if(r.length >= 2) map[r[0].trim()] = r[1].replace(/"/g, '').trim(); });
+                state.metaData = map;
+            },
+
+            cleanData: (mode) => {
+                state.activeData = mode === 'remove_missing' ? state.rawData.filter(d => !d.hasMissing) : state.rawData;
+                state.activeData.forEach(d => d.cluster = -1);
+                state.clusters = [];
+                state.selectedClusters.clear();
+                document.getElementById('results-area').classList.add('hidden');
+                document.getElementById('variables-area').classList.add('hidden');
+                app.closeModal('detail-modal');
+                app.closeModal('stats-modal');
+                app.closeModal('ranking-modal');
+                app.renderMap();
+            },
+
+            checkControls: () => { 
+                if(state.rawData.length > 0) {
+                    document.getElementById('controls-area').classList.remove('hidden');
+                    document.getElementById('vis-controls').classList.remove('hidden');
+                }
+            },
+
+            runAnalysis: () => {
+                const btn = document.getElementById('btn-analyze');
+                const loader = document.getElementById('btn-loader');
+                if(state.activeData.length === 0) return;
+
+                btn.disabled = true;
+                loader.classList.remove('hidden');
+                state.selectedClusters.clear();
+                app.closeModal('detail-modal');
+                app.closeModal('stats-modal');
+                app.closeModal('ranking-modal');
+
+                setTimeout(() => {
+                    const validData = state.activeData.filter(d => !d.hasMissing);
+                    const useData = validData.length > 0 ? validData : state.activeData;
+
+                    const geoMultiplier = 1000; 
+                    const allFeatures = useData.map(d => [...d.features, d.lat, d.lng]);
+                    
+                    const means = [], stds = [];
+                    const numVars = allFeatures[0].length;
+                    for(let i=0; i<numVars; i++) {
+                        let sum = 0, sqSum = 0, count = 0;
+                        allFeatures.forEach(f => { if(!isNaN(f[i])) { sum += f[i]; count++; } });
+                        means[i] = count ? sum/count : 0;
+                        allFeatures.forEach(f => { if(!isNaN(f[i])) sqSum += Math.pow(f[i] - means[i], 2); });
+                        stds[i] = count ? Math.sqrt(sqSum/count) || 1 : 1;
+                    }
+
+                    const normData = useData.map((d, idx) => {
+                        const fRaw = allFeatures[idx];
+                        const fNorm = fRaw.map((v, i) => (isNaN(v) ? 0 : v - means[i]) / stds[i]);
+                        fNorm[numVars-2] *= geoMultiplier; 
+                        fNorm[numVars-1] *= geoMultiplier;
+                        return { ...d, features: fNorm };
+                    });
+
+                    let res;
+                    if (state.config.algorithm === 'kmeans') res = kMeans(normData, state.config.k);
+                    else if (state.config.algorithm === 'kmedoids') res = kMedoids(normData, state.config.k);
+                    else res = pamAlgorithm(normData, state.config.k);
+
+                    const assignmentMap = new Map();
+                    useData.forEach((d, i) => assignmentMap.set(d.id, res.assignments[i]));
+
+                    const centers = [];
+                    for(let i=0; i<state.config.k; i++) {
+                        const pts = useData.filter((d, idx) => res.assignments[idx] === i);
+                        if(pts.length > 0) {
+                            const lat = pts.reduce((s, p) => s + p.lat, 0) / pts.length;
+                            const lng = pts.reduce((s, p) => s + p.lng, 0) / pts.length;
+                            centers.push({i, lat, lng});
+                        }
+                    }
+
+                    const clusteredData = state.activeData.map(d => {
+                        if (assignmentMap.has(d.id)) return { ...d, cluster: assignmentMap.get(d.id) };
+                        let closest = -1, minD = Infinity;
+                        centers.forEach(c => {
+                            const dist = Math.sqrt(Math.pow(d.lat - c.lat, 2) + Math.pow(d.lng - c.lng, 2));
+                            if(dist < minD) { minD = dist; closest = c.i; }
+                        });
+                        return { ...d, cluster: closest };
+                    });
+
+                    state.clusters = clusteredData;
+                    app.generateStats(clusteredData, state.config.k);
+                    app.renderVariableExplorer(); 
+                    
+                    btn.disabled = false;
+                    loader.classList.add('hidden');
+                    document.getElementById('results-area').classList.remove('hidden');
+                    app.renderResults();
+                    app.renderMap();
+                }, 100);
+            },
+
+            renderMap: () => {
+                state.markersLayer.clearLayers();
+                state.zonesLayer.clearLayers();
+                
+                const data = state.clusters.length > 0 ? state.clusters : state.activeData;
+                if(data.length === 0) return;
+
+                // LÓGICA DE VISUALIZACIÓN HÍBRIDA (Dimming)
+                // Si NO hay selección -> Se muestra todo (salvo highlighted)
+                // Si HAY selección -> Todo dimmed, excepto seleccionados y highlighted
+                
+                const hasSelection = state.selectedClusters.size > 0;
+
+                if (state.view.points) {
+                    data.forEach(p => {
+                        if (p.hasMissing && !state.view.missing) return;
+
+                        let isDimmed = false;
+                        
+                        if (hasSelection) {
+                            // Si hay selección activa, por defecto todo dimmed
+                            isDimmed = true;
+                            // Revelar si está seleccionado
+                            if (p.cluster !== -1 && state.selectedClusters.has(p.cluster)) {
+                                isDimmed = false;
+                            }
+                            // Revelar si está en Hover (Previsualización)
+                            if (state.highlightedCluster !== null && p.cluster === state.highlightedCluster) {
+                                isDimmed = false;
+                            }
+                        } else {
+                            // Sin selección activa, solo dimmed si hay hover en otro
+                            if (state.highlightedCluster !== null && p.cluster !== state.highlightedCluster) {
+                                isDimmed = true;
+                            }
+                        }
+
+                        let marker;
+                        if (p.hasMissing) {
+                            marker = L.marker([p.lat, p.lng], {
+                                icon: L.divIcon({
+                                    className: 'missing-data-icon',
+                                    iconSize: [10, 10],
+                                    iconAnchor: [5, 5]
+                                }),
+                                opacity: isDimmed ? 0.2 : 1,
+                                pane: 'markersPane'
+                            });
+                        } else {
+                            marker = L.circleMarker([p.lat, p.lng], {
+                                radius: 5,
+                                fillColor: '#9ca3af',
+                                color: isDimmed ? 'transparent' : '#1f2937',
+                                weight: 1,
+                                opacity: isDimmed ? 0.1 : 1,
+                                fillOpacity: isDimmed ? 0.2 : 0.9,
+                                pane: 'markersPane'
+                            });
+                        }
+
+                        marker.on('click', (e) => {
+                            L.DomEvent.stopPropagation(e);
+                            app.showDetails(p);
+                        });
+                        marker.addTo(state.markersLayer);
+                    });
+                }
+
+                if (state.view.zones && state.clusters.length > 0) {
+                    const centroids = [];
+                    state.analysisResult.groups.forEach(g => {
+                        if (g.count > 0) {
+                            const pts = data.filter(p => p.cluster === g.id);
+                            const center = turf.center(turf.featureCollection(pts.map(p => turf.point([p.lng, p.lat]))));
+                            center.properties = { clusterId: g.id };
+                            centroids.push(center);
+                        }
+                    });
+
+                    let voronoiPolys = {};
+                    if (centroids.length >= 2) {
+                        const collection = turf.featureCollection(centroids);
+                        const bbox = turf.bbox(turf.buffer(turf.bboxPolygon(turf.bbox(collection)), 200, {units: 'kilometers'}));
+                        const voronoi = turf.voronoi(collection, {bbox: bbox});
+                        voronoi.features.forEach(f => {
+                            if(f && f.properties && f.properties.clusterId !== undefined) voronoiPolys[f.properties.clusterId] = f;
+                        });
+                    }
+
+                    state.analysisResult.groups.forEach(g => {
+                        if (g.count < 1) return;
+                        const clusterPoints = data.filter(d => d.cluster === g.id);
+                        const turfPoints = clusterPoints.map(p => turf.point([p.lng, p.lat]));
+                        
+                        let shape = calculatePreciseHull(turfPoints);
+                        if (!shape) shape = turf.buffer(turf.featureCollection(turfPoints), 0.1, {units: 'kilometers'});
+
+                        let finalShape = shape;
+                        if (voronoiPolys[g.id] && shape) {
+                            try {
+                                const intersection = turf.intersect(shape, voronoiPolys[g.id]);
+                                if (intersection) finalShape = intersection;
+                            } catch(e) {}
+                        }
+
+                        if (finalShape) {
+                            let isDimmed = false;
+                            
+                            if (hasSelection) {
+                                isDimmed = true;
+                                if (state.selectedClusters.has(g.id)) isDimmed = false;
+                                if (state.highlightedCluster === g.id) isDimmed = false;
+                            } else {
+                                if (state.highlightedCluster !== null && g.id !== state.highlightedCluster) isDimmed = true;
+                            }
+
+                            const color = clusterColors[g.id % clusterColors.length];
+                            L.geoJSON(finalShape, {
+                                style: { 
+                                    color: color, weight: 2, fillColor: color, 
+                                    fillOpacity: isDimmed ? 0.05 : 0.4, 
+                                    opacity: isDimmed ? 0.1 : 1 
+                                },
+                                pane: 'zonesPane'
+                            }).addTo(state.zonesLayer).bindPopup(`<b>Grupo ${g.id + 1}</b>`);
+                        }
+                    });
+                }
+                
+                if (!hasSelection) {
+                    const bounds = L.latLngBounds(data.map(p => [p.lat, p.lng]));
+                    if(bounds.isValid()) state.map.fitBounds(bounds, {padding: [50,50]});
+                }
+            },
+
+            generateStats: (data, k) => {
+                const groups = Array.from({length: k}, (_, i) => ({ id: i, count: 0, vars: {}, dominant: [] }));
+                let total = 0;
+                data.forEach(p => {
+                    if(p.cluster !== -1) {
+                        groups[p.cluster].count++;
+                        total++;
+                        Object.entries(p.featureData).forEach(([key, val]) => {
+                            if(!groups[p.cluster].vars[key]) groups[p.cluster].vars[key] = 0;
+                            groups[p.cluster].vars[key] += val;
+                        });
+                    }
+                });
+                const globalAvg = {};
+                groups.forEach(g => {
+                    if(g.count > 0) {
+                        Object.keys(g.vars).forEach(k => {
+                            g.vars[k] /= g.count;
+                            if(!globalAvg[k]) globalAvg[k] = 0;
+                            globalAvg[k] += g.vars[k];
+                        });
+                    }
+                });
+                const active = groups.filter(g => g.count > 0).length;
+                Object.keys(globalAvg).forEach(k => globalAvg[k] /= (active || 1));
+                groups.forEach(g => {
+                    if(g.count === 0) return;
+                    g.dominant = Object.entries(g.vars).map(([key, val]) => {
+                        const avg = globalAvg[key] || 1;
+                        const diff = (val - avg) / avg;
+                        return { key, val, diff, name: state.metaData[key] || key };
+                    }).sort((a,b) => b.diff - a.diff).slice(0, 3);
+                });
+                state.analysisResult = { groups, total };
+            },
+
+            renderResults: () => {
+                const container = document.getElementById('groups-container');
+                container.innerHTML = '';
+                state.analysisResult.groups.forEach(g => {
+                    if(g.count === 0) return;
+                    const color = clusterColors[g.id % clusterColors.length];
+                    const isSelected = state.selectedClusters.has(g.id);
+                    
+                    const card = document.createElement('div');
+                    card.className = `bg-gray-700 rounded border border-gray-600 overflow-hidden transition-all hover:border-blue-400 hover:shadow-lg group relative ${isSelected ? 'card-selected' : ''}`;
+                    card.style.borderLeft = `4px solid ${color}`;
+                    
+                    card.onclick = (e) => {
+                        if(e.target.closest('.action-btn')) return;
+                        app.toggleGroupSelection(g.id);
+                    };
+                    
+                    card.onmouseenter = () => { if(state.selectedClusters.size === 0) { state.highlightedCluster = g.id; app.renderMap(); } };
+                    card.onmouseleave = () => { if(state.selectedClusters.size === 0) { state.highlightedCluster = null; app.renderMap(); } };
+
+                    let dominantsHTML = `<span class="text-gray-500 text-xs italic">Promedio</span>`;
+                    if(g.dominant.length > 0) {
+                        dominantsHTML = `<ul class="space-y-1 mt-2">` + g.dominant.map(d => `<li class="flex justify-between text-xs"><span class="text-gray-300 truncate w-3/4" title="${d.name}">${d.name}</span><span class="text-green-400 font-mono font-bold">+${Math.round(d.diff * 100)}%</span></li>`).join('') + `</ul>`;
+                    }
+                    card.innerHTML = `
+                        <div class="px-3 py-2 flex justify-between items-center bg-gray-800">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-white">Grupo ${g.id + 1}</span>
+                                <span class="text-xs bg-gray-600 px-2 py-0.5 rounded text-gray-200">${g.count} pts</span>
+                            </div>
+                            <div class="flex gap-1">
+                                <button onclick="app.showGroupStats(${g.id})" class="action-btn p-1 rounded hover:bg-green-600 text-gray-400 hover:text-white transition" title="Ver Estadísticas %">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                                </button>
+                                <button onclick="app.saveGroup(${g.id})" class="action-btn p-1 rounded hover:bg-blue-600 text-gray-400 hover:text-white transition" title="Guardar Zona">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="p-3 cursor-pointer">
+                            <p class="text-[10px] text-gray-400 uppercase font-bold mb-1">Características:</p>${dominantsHTML}
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            },
+
+            saveGroup: (groupId) => {
+                const groupStats = state.analysisResult.groups.find(g => g.id === groupId);
+                if(!groupStats) return;
+                const name = prompt("Nombre para esta Zona:", `Zona Grupo ${groupId + 1}`);
+                if(!name) return;
+                const groupPoints = state.clusters.filter(p => p.cluster === groupId).map(p => ({ id: p.id, lat: p.lat, lng: p.lng }));
+                state.savedLayers.push({ id: Date.now(), name: name, date: new Date().toLocaleString(), count: groupStats.count, points: groupPoints });
+                try { localStorage.setItem('geo_layers', JSON.stringify(state.savedLayers)); } catch(e) { }
+                app.renderLibrary();
+            },
+
+            deleteLayer: (id) => {
+                if(!confirm("¿Eliminar?")) return;
+                state.savedLayers = state.savedLayers.filter(s => s.id !== id);
+                try { localStorage.setItem('geo_layers', JSON.stringify(state.savedLayers)); } catch(e){}
+                app.renderLibrary();
+                app.renderLayers();
+            },
+
+            toggleSavedLayer: (id) => {
+                if(state.activeLayerIds.has(id)) state.activeLayerIds.delete(id);
+                else state.activeLayerIds.add(id);
+                app.renderLibrary();
+                app.renderLayers();
+            },
+
+            renderLibrary: () => {
+                const container = document.getElementById('saved-list');
+                const section = document.getElementById('library-area');
+                container.innerHTML = '';
+                if(state.savedLayers.length === 0) { section.classList.add('hidden'); return; }
+                section.classList.remove('hidden');
+                state.savedLayers.forEach(item => {
+                    const isActive = state.activeLayerIds.has(item.id);
+                    container.innerHTML += `<div class="bg-gray-800 border ${isActive ? 'border-blue-500 bg-blue-900/20' : 'border-gray-700'} p-3 rounded flex justify-between items-center transition-all mb-2"><div class="overflow-hidden pr-2"><div class="text-xs font-bold text-gray-200 truncate">${item.name}</div><div class="text-[10px] text-gray-500">${item.count} pts</div></div><div class="flex gap-2"><button onclick="app.toggleSavedLayer(${item.id})" class="p-1.5 rounded hover:bg-gray-700 text-gray-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg></button><button onclick="app.deleteLayer(${item.id})" class="p-1.5 rounded hover:bg-red-900/30 text-gray-500 hover:text-red-400"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button></div></div>`;
+                });
+            },
+            
+            renderLayers: () => {
+                state.overlayLayer.clearLayers();
+                state.savedLayers.forEach((layer, idx) => {
+                    if(!state.activeLayerIds.has(layer.id)) return;
+                    const color = clusterColors[(idx+5) % clusterColors.length];
+                    const turfPoints = layer.points.map(p => turf.point([p.lng, p.lat]));
+                    
+                    let shape = calculatePreciseHull(turfPoints);
+                    if(!shape) shape = turf.buffer(turf.featureCollection(turfPoints), 0.1, {units: 'kilometers'});
+
+                    if(shape) {
+                        L.geoJSON(shape, { 
+                            style: { color, weight: 2, fillColor: color, fillOpacity: 0.1, dashArray: '5, 5' },
+                            pane: 'zonesPane'
+                        }).addTo(state.overlayLayer).bindPopup(`<b>${layer.name}</b>`);
+                    }
+                });
+            },
+            
+            clearAllData: () => { if(confirm("¿Borrar todo?")) { localStorage.clear(); location.reload(); } },
+            
+            loadState: () => {
+                const meta = localStorage.getItem('geo_meta');
+                if(meta) state.metaData = JSON.parse(meta);
+                const saved = localStorage.getItem('geo_layers');
+                if(saved) { state.savedLayers = JSON.parse(saved); app.renderLibrary(); }
+            }
+        };
+
+        window.onload = app.init;
+    </script>
+</body>
+</html>

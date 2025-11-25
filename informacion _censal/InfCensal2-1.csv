@@ -1,0 +1,184 @@
+Variables,NOMBRES,Eliminar
+x001,Población masculina de menos de 6 años,2.0
+x002,Población femenina de menos de 6 años,1.0
+x003,Población masculina de  6 a 11 años,2.0
+x004,Población femenina de 6 a 11 años,2.0
+x005,Población masculina de 12 a 14 años,2.0
+x006,Población femenina de 12 a 14 años,1.5
+x007,Población masculina de 15 a 17 años,2.0
+x008,Población femenina de 15 a 17 años,2.0
+x009,Población masculina de 18 a 24 años,2.0
+x010,Población femenina de 18 a 24 años,2.0
+x011,Población masculina de 24 a 64 años,2.0
+x012,Población femenina de 24 a 64 años,2.0
+x013,Densidad poblacional (hab/km2),0.0
+Z001,Población total,2.0
+Z002,Población masculina,2.0
+Z003,Población femenina,2.0
+Z004,Población de 0 a 4 años,2.0
+Z005,Población masculina de 0 a 4 años,2.0
+Z006,Población femenina de 0 a 4 años,2.0
+Z007,Población de 0 a 14 años,2.0
+Z008,Población masculina de 0 a 14 años,2.0
+Z009,Población femenina de 0 a 14 años,2.0
+Z010,Población de 5 años y más,2.0
+Z011,Población masculina de 5 años y más,2.0
+Z012,Población femenina de 5 años y más,2.0
+Z013,Población de 6 años y más,2.0
+Z014,Población masculina de 6 años y más,2.0
+Z015,Población femenina de 6 años y más,2.0
+Z016,Población de 6 a 14 años,2.0
+Z017,Población masculina de 6 a 14 años,2.0
+Z018,Población femenina de 6 a 14 años,2.0
+Z019,Población de 12 años y más,2.0
+Z020,Población masculina de 12 años y más,2.0
+Z021,Población femenina de 12 años y más,2.0
+Z022,Población de 15 años y más,2.0
+Z023,Población masculina de 15 años y más,2.0
+Z024,Población femenina de 15 años y más,2.0
+Z025,Población femenina de 15 a 49 años,2.0
+Z026,Población de 15 a 64 años,2.0
+Z027,Población masculina de 15 a 64 años,2.0
+Z028,Población femenina de 15 a 64 años,2.0
+Z029,Población de 15 a 19 años,2.0
+Z030,Población masculina de 15 a 19 años,2.0
+Z031,Población femenina de 15 a 19 años,2.0
+Z032,Población de 18 años y más,2.0
+Z033,Población masculina de 18 años y más,2.0
+Z034,Población femenina de 18 años y más,2.0
+Z035,Población de 20 años y más,2.0
+Z036,Población masculina de 20 años y más,2.0
+Z037,Población femenina de 20 años y más,2.0
+Z038,Población de 20 a 24 años,2.0
+Z039,Población masculina de 20 a 24 años,2.0
+Z040,Población femenina de 20 a 24 años,2.0
+Z041,Población femenina de 50 años y más,2.0
+Z042,Población de 60 años y más,2.0
+Z043,Población masculina de 60 años y más,2.0
+Z044,Población femenina de 60 años y más,2.0
+Z045,Población de 65 años y más,2.0
+Z046,Población masculina de 65 años y más,0.0
+Z047,Población femenina de 65 años y más,1.5
+Z048,Relación de dependencia,0.0
+Z049,Relación niños-mujer,0.0
+Z050,Población derechohabiente a servicio de salud,0.0
+Z051,Población sin derechohabiencia a servicio de salud,0.0
+Z052,Población derechohabiente al IMSS,2.0
+Z053,Población con discapacidad,0.0
+Z054,Población nacida en la entidad,2.0
+Z055,Población nacida fuera de la entidad,0.0
+Z056,Población de 5 años y más residente en el municipio en 1995,2.0
+Z057,Población de 5 años y más residente en la entidad en 1995,2.0
+Z058,Población de 5 años y más católica,2.0
+Z059,Población de 5 años y más con alguna religión no católica,2.0
+Z060,Población de 5 años y más no católica (incluye sin religión),0.0
+Z061,Población de 6 a 14 años que sabe leer y escribir,2.0
+Z062,Población masculina de 6 a 14 años que sabe leer y escribir,2.0
+Z063,Población femenina de 6 a 14 años que sabe leer y escribir,2.0
+Z064,Población de 15 años y más alfabeta,2.0
+Z065,Población masculina de 15 años y más alfabeta,2.0
+Z066,Población femenina de 15 años y más alfabeta,2.0
+Z067,Población de 6 a 14 años que asiste a la escuela,2.0
+Z068,Población masculina de 6 a 14 años que asiste a la escuela,2.0
+Z069,Población femenina de 6 a 14 años que asiste a la escuela,2.0
+Z070,Población de 15 años y más sin instrucción,0.0
+Z071,Población de 15 años y más con primaria incompleta,0.0
+Z072,Población de 15 años y más con primaria completa,2.0
+Z073,Población de 15 años y más con instrucción posprimaria,1.5
+Z074,Población de 15 años y más sin instrucción posprimaria,1.5
+Z075,Población de 15 años y más con instruc. secundaria o estudios técnicos o comer. con primaria term.,1.25
+Z076,Población de 15 años y más con secundaria completa,2.0
+Z077,Población de 15 años y más con secundaria incompleta,0.0
+Z078,Población de 15 años y más con instrucción media superior o superior,2.0
+Z079,Población de 18 años y más sin instrucción media superior,2.0
+Z080,Población de 18 años y más con instrucción media superior,2.0
+Z081,Población de 18 años y más sin instrucción superior,2.0
+Z082,Población de 18 años y más con instrucción superior,2.0
+Z083,Grado promedio de escolaridad,0.0
+Z084,Población soltera de 12 años y más,2.0
+Z085,Población soltera masculina de 12 años y más,0.0
+Z086,Población soltera femenina de 12 años y más,2.0
+Z087,Población soltera de 15 a 24 años,2.0
+Z088,Población soltera masculina de 15 a 24 años,2.0
+Z089,Población soltera femenina de 15 a 24 años,2.0
+Z090,Población casada de 12 años y más,2.0
+Z091,Población casada masculina de 12 años y más,2.0
+Z092,Población casada femenina de 12 años y más,2.0
+Z093,Población en unión libre de 12 años y más,0.0
+Z094,Total de hijos nacidos vivos de mujeres de 15 - 49 años,2.0
+Z095,Total de hijos nacidos vivos de mujeres de 50 años y más,1.25
+Z096,Total de hijos fallecidos de mujeres de 15 - 49 años,1.0
+Z097,Total de hijos fallecidos de mujeres de 50 años y más,1.0
+Z098,Número de hijos nacidos vivos en 1999,3.0
+Z099,Número de hijos nacidos vivos de marzo de 1999 a febrero del 2000,3.0
+Z100,Promedio de hijos nacidos vivos de mujeres de 12 años y más,0.0
+Z101,Población económicamente activa,2.0
+Z102,Población económicamente inactiva,2.0
+Z103,Población desocupada,0.0
+Z104,Población de 12 años y más económicamente inactiva que es estudiante,1.25
+Z105,Población de 12 años y más económicamente inactiva que se dedica a los quehaceres del hogar,1.25
+Z106,Población ocupada en el sector secundario,0.0
+Z107,Población ocupada en el sector terciario,2.0
+Z108,Población ocupada como empleado u obrero,2.0
+Z109,Población ocupada como jornalero o peón,0.0
+Z110,Población ocupada por cuenta propia,0.0
+Z111,Población ocupada que trabajó hasta 32 horas en la semana de referencia,1.0
+Z112,Población ocupada que trabajó de 33 a 40 horas en la semana de referencia,2.0
+Z113,Población ocupada que trabajó de 41 a 48 horas en la semana de referencia,1.0
+Z114,Población ocupada que no recibe ingreso por trabajo,0.0
+Z115,Población ocupada que recibe menos de un salario mínimo mensual de ingreso por trabajo,0.0
+Z116,Población ocupada que recibe 1 y hasta 2 salarios mínimos mensuales de ingreso por trabajo,1.0
+Z117,Población ocupada con más de 2 y hasta 5 salarios mínimos mensuales de ingreso por trabajo,1.25
+Z118,Población ocupada que recibe más de 5 salarios mínimos mensuales de ingreso por trabajo,0.0
+Z119,Total de viviendas habitadas,2.0
+Z120,Viviendas particulares habitadas,2.0
+Z121,"Viviendas particulares con techos de materiales ligeros, naturales y precarios",0.0
+Z122,"Viviendas particulares con techos de losa de concreto, tabique, ladrillo o terrado con viguería",2.0
+Z123,"Viviendas particulares con paredes de materiales ligeros, naturales y precarios",1.0
+Z124,"Viviendas particulares con paredes de tabique, ladrillo, block, piedra, cantera, cemento o concret",2.0
+Z125,"Viviendas particulares con piso de cemento, mosaico, madera y otro recubrimiento",2.0
+Z126,"Viviendas particulares con un cuarto (Viviendas con dos cuartos, uno de ellos es cocina exclusiva)",0.0
+Z127,Viviendas particulares con 2 a 5 cuartos (no incluye cocina exclusiva),1.5
+Z128,Viviendas particulares con un solo cuarto (cuarto redondo),1.5
+Z129,Viviendas particulares con 2 a 5 cuartos (incluye cocina exclusiva),2.0
+Z130,Viviendas particulares con un dormitorio,2.0
+Z131,Viviendas particulares con 2 a 4 dormitorios,2.0
+Z132,Viviendas particulares con cocina exclusiva,2.0
+Z133,Viviendas particulares con cocina no exclusiva,1.0
+Z134,Viviendas particulares que utilizan gas para cocinar,2.0
+Z135,Viviendas particulares con servicio sanitario exclusivo,2.0
+Z136,Viviendas particulares con drenaje conectado a la red pública,2.0
+Z137,"Viviendas particulares con drenaje conectado a fosa séptica, barranca o grieta, río, lago y mar",0.0
+Z138,Viviendas particulares sin drenaje,0.0
+Z139,Viviendas particulares que disponen de energía eléctrica,2.0
+Z140,Viviendas particulares con agua entubada en la vivienda,2.0
+Z141,Viviendas particulares con agua entubada en el predio,0.0
+Z142,Viviendas particulares con agua entubada por acarreo (llave pública y de otra vivienda),0.0
+Z143,Viviendas particulares que sólo disponen de drenaje y agua entubada,2.0
+Z144,Viviendas particulares que sólo disponen de drenaje y energía eléctrica,2.0
+Z145,Viviendas particulares que sólo disponen de agua entubada y energía eléctrica,2.0
+Z146,"Viviendas particulares que disponen de agua entubada, drenaje y energía eléctrica",2.0
+Z147,"Viviendas particulares que no disponen de agua entubada, drenaje ni energía eléctrica",0.0
+Z148,Viviendas particulares propias,2.0
+Z149,Viviendas particulares propias pagadas,1.25
+Z150,Viviendas particulares rentadas,0.0
+Z151,Viviendas particulares que disponen de radio o radiograbadora,2.0
+Z152,Viviendas particulares que disponen de televisión,2.0
+Z153,Viviendas particulares que disponen de videocasetera,2.0
+Z154,Viviendas particulares que disponen de licuadora,2.0
+Z155,Viviendas particulares que disponen de refrigerador,2.0
+Z156,Viviendas particulares que disponen de lavadora,2.0
+Z157,Viviendas particulares que disponen de teléfono,2.0
+Z158,Viviendas particulares que disponen de calentador de agua (boiler),2.0
+Z159,Viviendas particulares que disponen de automóvil o camioneta propia,2.0
+Z160,Viviendas particulares que disponen de computadora,2.0
+Z161,Viviendas particulares con todos los bienes,1.25
+Z162,Viviendas particulares sin bienes (ninguno),0.0
+Z163,Promedio de ocupantes en viviendas particulares,0.0
+Z164,Promedio de ocupantes por cuarto en viviendas particulares,0.0
+Z165,Total de hogares,2.0
+Z166,Hogares con jefatura masculina,2.0
+Z167,Hogares con jefatura femenina,0.0
+Z168,Población en hogares,2.0
+Z169,Población en hogares con jefatura masculina,2.0
+Z170,Población en hogares con jefatura femenina,1.0
